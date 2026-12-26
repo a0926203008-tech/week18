@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>光肌美學診所 | LUMIÈRE CLINIC 線上醫美預約療程管理系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+TC:wght@300;400;500;600&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-brand" onclick="switchView('front')">
+      <span class="brand-en">LUMIÈRE CLINIC</span>
+      <span class="brand-zh">光肌美學診所</span>
+    </div>
+    <nav class="nav-links">
+      <button class="nav-btn active" data-view="front" onclick="switchView('front')">精選療程</button>
+      <button class="nav-btn" data-view="doctors" onclick="switchView('doctors')">駐診醫師</button>
+      <button class="nav-btn" data-view="my-bookings" id="btnMyBookings" style="display:none;" onclick="switchView('my-bookings')">我的預約</button>
+      <button class="nav-btn" data-view="admin" id="btnAdmin" style="display:none;" onclick="switchView('admin')">後台營運管理</button>
+    </nav>
+    <div class="nav-auth" id="navAuth">
+      <button class="btn-outline" onclick="openAuthModal()">登入 / 註冊</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 前台：精選療程 -->
+    <section id="view-front" class="view active">
+      <div class="hero">
+        <div class="hero-badge">FRENCH QUIET LUXURY MEDICAL AESTHETICS</div>
+        <h1>以法式精準美學，喚醒肌膚原生光采</h1>
+        <p class="hero-desc">結合頂尖光電雷射與微整輪廓美學，透明化的療程資訊與一對一專屬諮詢，讓每一次蛻變都安心無壓。</p>
+        <div class="hero-actions">
+          <a href="#treatments-section" class="btn-primary">探索美學療程</a>
+          <button class="btn-gold" onclick="openBookingModal()">立即線上預約</button>
+        </div>
+      </div>
+
+      <div id="treatments-section" class="section-header">
+        <div>
+          <h2>精選醫美療程項目</h2>
+          <p class="subtitle">清楚標示修復期天數、單次價格與本月剩餘名額</p>
+        </div>
+        <div class="search-filter-bar">
+          <input type="text" id="frontSearchInput" class="search-input" placeholder="搜尋療程名稱..." oninput="loadTreatments()" />
+          <div class="filter-pills" id="categoryFilters">
+            <button class="pill active" onclick="filterCategory('全部', this)">全部</button>
+            <button class="pill" onclick="filterCategory('光電雷射', this)">光電雷射</button>
+            <button class="pill" onclick="filterCategory('緊緻拉提', this)">緊緻拉提</button>
+            <button class="pill" onclick="filterCategory('肌膚管理', this)">肌膚管理</button>
+            <button class="pill" onclick="filterCategory('微整注射', this)">微整注射</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="treatment-grid" id="treatmentGrid"></div>
+    </section>
+
+    <!-- 前台：駐診醫師 -->
+    <section id="view-doctors" class="view">
+      <div class="section-header">
+        <div>
+          <h2>專業駐診醫師團隊</h2>
+          <p class="subtitle">經驗豐富的專科醫師群，為您量身規劃最適合的療程</p>
+        </div>
+      </div>
+      <div class="treatment-grid" id="doctorGrid"></div>
+    </section>
+
+    <!-- 貴賓顧客：我的預約 -->
+    <section id="view-my-bookings" class="view">
+      <div class="section-header">
+        <div>
+          <h2>我的預約紀錄</h2>
+          <p class="subtitle">您可隨時檢視預約進度，並針對「待確認」的預約修改備註或取消</p>
+        </div>
+        <button class="btn-primary" onclick="openBookingModal()">+ 新增預約</button>
+      </div>
+      <div class="table-card">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>療程項目</th>
+              <th>指定醫師</th>
+              <th>預約日期 / 時段</th>
+              <th>單次費用</th>
+              <th>狀態</th>
+              <th>顧客備註</th>
+              <th>諮詢師回覆</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="myBookingsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 後台：診所營運管理儀表板 -->
+    <section id="view-admin" class="view">
+      <div class="section-header">
+        <div>
+          <h2>診所營運管理儀表板</h2>
+          <p class="subtitle">即時掌握診所營收、預約審核、療程項目與駐診醫師 CRUD 管理</p>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">總預約單數</span>
+          <strong class="kpi-value" id="kpiTotal">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">待確認預約</span>
+          <strong class="kpi-value gold" id="kpiPending">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">已確認/完成預估營收</span>
+          <strong class="kpi-value" id="kpiRevenue">NT$ 0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">上架中療程</span>
+          <strong class="kpi-value" id="kpiTreatments">0</strong>
+        </div>
+      </div>
+
+      <div class="popular-bar" id="popularBar"></div>
+
+      <div class="admin-tabs">
+        <button class="tab-btn active" onclick="switchAdminTab('appointments', this)">預約單管理 (CRUD)</button>
+        <button class="tab-btn" onclick="switchAdminTab('treatments', this)">醫美療程管理 (CRUD)</button>
+        <button class="tab-btn" onclick="switchAdminTab('doctors', this)">駐診醫師管理 (CRUD)</button>
+      </div>
+
+      <!-- 後台 Tab 1: 預約單管理 -->
+      <div id="admin-tab-appointments" class="admin-panel active">
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>單號</th>
+                <th>貴賓姓名 / 電話</th>
+                <th>預約療程</th>
+                <th>指定醫師</th>
+                <th>預約時間</th>
+                <th>狀態</th>
+                <th>顧客/諮詢師備註</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="adminAppointmentsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 後台 Tab 2: 療程管理 -->
+      <div id="admin-tab-treatments" class="admin-panel">
+        <div class="panel-toolbar">
+          <div class="search-filter-bar">
+            <input type="text" id="adminTreatSearch" class="search-input" placeholder="搜尋療程名稱..." oninput="loadAdminTreatments()" />
+            <select id="adminTreatCategory" class="search-input" onchange="loadAdminTreatments()">
+              <option value="全部">全部分類</option>
+              <option value="光電雷射">光電雷射</option>
+              <option value="緊緻拉提">緊緻拉提</option>
+              <option value="肌膚管理">肌膚管理</option>
+              <option value="微整注射">微整注射</option>
+            </select>
+          </div>
+          <button class="btn-primary" onclick="openTreatmentModal()">+ 新增醫美療程</button>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>療程名稱</th>
+                <th>分類</th>
+                <th>修復期</th>
+                <th>單次價格</th>
+                <th>剩餘名額</th>
+                <th>狀態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="adminTreatmentsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 後台 Tab 3: 醫師管理 -->
+      <div id="admin-tab-doctors" class="admin-panel">
+        <div class="panel-toolbar">
+          <span></span>
+          <button class="btn-primary" onclick="openDoctorModal()">+ 新增駐診醫師</button>
+        </div>
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>醫師姓名</th>
+                <th>專長領域</th>
+                <th>資歷 (年)</th>
+                <th>狀態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="adminDoctorsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 登入 / 註冊 Modal -->
+  <div class="modal-overlay" id="authModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="authModalTitle">貴賓與管理員登入</h3>
+        <button class="close-btn" onclick="closeModal('authModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="demo-accounts">
+          <p>一鍵帶入測試帳號：</p>
+          <div class="demo-btns">
+            <button type="button" class="pill" onclick="fillDemo('vip@demo.com', '1234')">貴賓顧客 (vip@demo.com)</button>
+            <button type="button" class="pill" onclick="fillDemo('admin@demo.com', 'admin123')">診所管理員 (admin@demo.com)</button>
+          </div>
+        </div>
+        <form id="authForm" onsubmit="handleAuthSubmit(event)">
+          <div class="form-group">
+            <label>電子郵件 (Email)</label>
+            <input type="email" id="authEmail" required placeholder="vip@demo.com" />
+          </div>
+          <div class="form-group">
+            <label>密碼</label>
+            <input type="password" id="authPassword" required placeholder="請輸入密碼" />
+          </div>
+          <div id="registerFields" style="display:none;">
+            <div class="form-group">
+              <label>貴賓姓名</label>
+              <input type="text" id="authName" placeholder="例如：陳語熙" />
+            </div>
+            <div class="form-group">
+              <label>聯絡電話</label>
+              <input type="text" id="authPhone" placeholder="0912-345-678" />
+            </div>
+          </div>
+          <button type="submit" class="btn-primary full-width" id="authSubmitBtn">登入系統</button>
+        </form>
+        <p class="auth-switch">
+          <span id="authSwitchText">還沒有貴賓帳號？</span>
+          <a href="#" onclick="toggleAuthMode(event)" id="authSwitchLink">立即註冊</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 預約單 Modal -->
+  <div class="modal-overlay" id="bookingModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="bookingModalTitle">線上預約療程</h3>
+        <button class="close-btn" onclick="closeModal('bookingModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="bookingForm" onsubmit="handleBookingSubmit(event)">
+          <input type="hidden" id="bookingId" />
+          <div class="form-group" id="bookingTreatmentGroup">
+            <label>選擇療程項目</label>
+            <select id="bookingTreatment" required></select>
+          </div>
+          <div class="form-group">
+            <label>指定駐診醫師</label>
+            <select id="bookingDoctor" required></select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>預約日期</label>
+              <input type="date" id="bookingDate" required />
+            </div>
+            <div class="form-group">
+              <label>預約時段</label>
+              <select id="bookingTime" required>
+                <option value="10:30">10:30</option>
+                <option value="11:00">11:00</option>
+                <option value="14:00">14:00</option>
+                <option value="15:30">15:30</option>
+                <option value="17:00">17:00</option>
+                <option value="19:00">19:00</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>顧客備註需求</label>
+            <textarea id="bookingCustomerNotes" rows="2" placeholder="例如：首次體驗、對麻藥敏感..."></textarea>
+          </div>
+          <div id="adminBookingFields" style="display:none;">
+            <div class="form-group">
+              <label>預約狀態審核</label>
+              <select id="bookingStatus">
+                <option value="待確認">待確認</option>
+                <option value="已確認">已確認</option>
+                <option value="已完成施作">已完成施作</option>
+                <option value="已取消">已取消</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>諮詢師回覆 / 術後備註</label>
+              <textarea id="bookingConsultantNotes" rows="2" placeholder="例如：已安排 VIP 診間、提醒加強保濕..."></textarea>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary full-width">儲存預約資料</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 療程 CRUD Modal -->
+  <div class="modal-overlay" id="treatmentModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="treatmentModalTitle">新增醫美療程</h3>
+        <button class="close-btn" onclick="closeModal('treatmentModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="treatmentForm" onsubmit="handleTreatmentSubmit(event)">
+          <input type="hidden" id="treatmentId" />
+          <div class="form-group">
+            <label>療程名稱</label>
+            <input type="text" id="treatmentName" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>分類</label>
+              <select id="treatmentCategory" required>
+                <option value="光電雷射">光電雷射</option>
+                <option value="緊緻拉提">緊緻拉提</option>
+                <option value="肌膚管理">肌膚管理</option>
+                <option value="微整注射">微整注射</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>修復期 (天)</label>
+              <input type="number" id="treatmentRecovery" min="0" value="0" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>單次價格 (NT$)</label>
+              <input type="number" id="treatmentPrice" min="0" value="6800" required />
+            </div>
+            <div class="form-group">
+              <label>本月剩餘名額</label>
+              <input type="number" id="treatmentQuota" min="0" value="10" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>療程時長 (分鐘)</label>
+              <input type="number" id="treatmentDuration" min="10" value="45" required />
+            </div>
+            <div class="form-group">
+              <label>上架狀態</label>
+              <select id="treatmentActive">
+                <option value="true">上架中</option>
+                <option value="false">已下架</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>療程特色說明</label>
+            <textarea id="treatmentDesc" rows="2"></textarea>
+          </div>
+          <button type="submit" class="btn-primary full-width">儲存療程</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 醫師 CRUD Modal -->
+  <div class="modal-overlay" id="doctorModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="doctorModalTitle">新增駐診醫師</h3>
+        <button class="close-btn" onclick="closeModal('doctorModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="doctorForm" onsubmit="handleDoctorSubmit(event)">
+          <input type="hidden" id="doctorId" />
+          <div class="form-group">
+            <label>醫師姓名與職稱</label>
+            <input type="text" id="doctorName" required placeholder="例如：林語彤 醫師" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>專長領域</label>
+              <input type="text" id="doctorSpecialty" required placeholder="微整注射與輪廓美學" />
+            </div>
+            <div class="form-group">
+              <label>臨床資歷 (年)</label>
+              <input type="number" id="doctorExp" min="1" value="8" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>在職狀態</label>
+            <select id="doctorActive">
+              <option value="true">駐診中</option>
+              <option value="false">休診/停用</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>醫師簡介</label>
+            <textarea id="doctorBio" rows="2"></textarea>
+          </div>
+          <button type="submit" class="btn-primary full-width">儲存醫師資料</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
